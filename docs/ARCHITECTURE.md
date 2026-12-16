@@ -1,179 +1,259 @@
-# Архитектура: <Название проекта>
-
-<!--
-  КАК ЗАПОЛНЯТЬ
-  1. Коротко: 1–2 страницы текста плюс диаграммы. Каждый раздел — несколько предложений или таблица.
-  2. Диаграммы Mermaid: соло ≥ 2, пара ≥ 3. Они должны соответствовать РЕАЛЬНОМУ коду:
-     изменили классы — обновите диаграмму в том же PR.
-  3. Ниже диаграммы нарисованы для учебной темы «Библиотека». Замените их своими.
-     Проверить синтаксис можно на https://mermaid.live.
-  4. На защите вы объясняете каждый класс и каждую стрелку. ИИ помогает, но отвечаете вы.
--->
+# Архитектура: Сеть торговых автоматов
 
 ## 1. Обзор
 
-<!-- 2–4 предложения: что делает приложение и как устроено в целом. -->
-
-<описание>
+Приложение «Сеть торговых автоматов» — консольная система для управления сетью торговых автоматов, каталогом товаров, запасами и продажами. Администратор управляет автоматами и каталогом товаров, оператор контролирует остатки и пополняет запасы, покупатель приобретает товары. Архитектура разделяет бизнес-логику, пользовательский интерфейс и тестирование: Core содержит правила предметной области, App отвечает за взаимодействие с пользователем и хранение данных, Tests проверяет бизнес-логику.
 
 ## 2. Структура решения
 
 | Проект | Тип | Ответственность | Зависит от |
 |---|---|---|---|
-| `<Project>.Core` | classlib | Бизнес-логика: модели, правила, сервисы, интерфейсы | — |
-| `<Project>.App` | console / wpf / … | Ввод-вывод, меню, вызов сервисов Core | `Core` |
-| `<Project>.Tests` | xunit / nunit | Модульные и сценарные тесты | `Core` |
+| `VendingMachines.Core` | classlib | Сущности предметной области, бизнес-правила, сервисы и интерфейсы репозиториев | — |
+| `VendingMachines.App` | console | Консольное меню, обработка ввода, вывод результатов, JSON-хранилище | `Core` |
+| `VendingMachines.Tests` | xUnit | Модульные и сценарные тесты бизнес-логики | `Core` |
 
-**Правило зависимостей:** `Core` ни от чего не зависит и не использует `Console`, UI и сеть. `App` и `Tests` зависят от `Core`, а не друг от друга.
+**Правило зависимостей:** Core не зависит от App, Console, файловой системы и внешних сервисов. App реализует пользовательский интерфейс и хранение данных. Tests проверяет Core независимо от консольного приложения.
 
 ## 3. Компоненты
 
 ```mermaid
-flowchart LR
-    User(["Пользователь"]) --> Menu
-    subgraph App["Library.App — интерфейс"]
+flowchart TD
+    User(["Пользователь"])
+    subgraph App["VendingMachines.App"]
         Menu["ConsoleMenu"]
+        Input["Обработка ввода"]
+        Json["JSON-хранилище"]
     end
-    subgraph Core["Library.Core — бизнес-логика"]
-        Service["LoanService"]
-        Domain["Domain: Book, Reader, Loan"]
-        Ports["Интерфейсы: ILoanRepository, TimeProvider"]
-        Storage["Storage: JsonLoanRepository"]
+    subgraph Core["VendingMachines.Core"]
+        MachineService["MachineService"]
+        ProductService["ProductService"]
+        InventoryService["InventoryService"]
+        SalesService["SalesService"]
+        Domain["Сущности предметной области"]
+        Interfaces["Интерфейсы репозиториев"]
     end
-    Tests["Library.Tests"] --> Service
-    Menu --> Service
-    Service --> Domain
-    Service --> Ports
-    Storage -. реализует .-> Ports
+    Tests["VendingMachines.Tests"]
+
+    User --> Menu
+    Menu --> Input
+    Input --> MachineService
+    Input --> ProductService
+    Input --> InventoryService
+    Input --> SalesService
+    MachineService --> Domain
+    ProductService --> Domain
+    InventoryService --> Domain
+    SalesService --> Domain
+    MachineService --> Interfaces
+    ProductService --> Interfaces
+    InventoryService --> Interfaces
+    SalesService --> Interfaces
+    Json -. "реализует интерфейсы" .-> Interfaces
+    Tests --> Core
 ```
 
 ## 4. Модель предметной области
 
+Основные сущности:
+
+- `VendingMachine` — торговый автомат: уникальный идентификатор и адрес.
+- `Product` — товар: идентификатор, название и цена.
+- `InventoryItem` — остаток конкретного товара в конкретном автомате.
+- `Sale` — запись о продаже: автомат, товар, количество, цена продажи, внесённая сумма, сдача и дата операции.
+
+Основные сервисы:
+
+- `MachineService` — добавление и просмотр торговых автоматов.
+- `ProductService` — добавление и просмотр товаров каталога.
+- `InventoryService` — просмотр и пополнение запасов.
+- `SalesService` — проведение продажи, проверка оплаты, списание товара и формирование отчёта.
+
+Интерфейсы репозиториев:
+
+- `IMachineRepository`
+- `IProductRepository`
+- `IInventoryRepository`
+- `ISaleRepository`
+
 ```mermaid
 classDiagram
-    class Book {
-        +string Isbn
-        +string Title
-        +int CopiesAvailable
+    class VendingMachine {
+        +string Id
+        +string Address
     }
-    class Reader {
+    class Product {
         +string Id
         +string Name
+        +decimal Price
     }
-    class Loan {
-        <<record>>
+    class InventoryItem {
+        +string MachineId
+        +string ProductId
+        +int Quantity
+    }
+    class Sale {
         +Guid Id
-        +string Isbn
-        +string ReaderId
-        +DateTimeOffset DueAt
-        +IsOverdue(DateTimeOffset now) bool
+        +string MachineId
+        +string ProductId
+        +int Quantity
+        +decimal UnitPrice
+        +decimal PaidAmount
+        +decimal Change
+        +DateTimeOffset CreatedAt
     }
-    class ILoanRepository {
+    class IMachineRepository {
         <<interface>>
-        +Add(Loan loan)
-        +FindByReader(string readerId) IReadOnlyList~Loan~
+        +Add(VendingMachine machine)
+        +GetAll()
+        +GetById(string id)
     }
-    class LoanService {
-        -ILoanRepository repository
-        -TimeProvider clock
-        +Issue(string isbn, string readerId) Loan
-        +Overdue() IEnumerable~Loan~
+    class IProductRepository {
+        <<interface>>
+        +Add(Product product)
+        +GetAll()
+        +GetById(string id)
     }
-    class LoanLimitExceededException
-    LoanService --> ILoanRepository : хранит выдачи
-    LoanService ..> Loan : создаёт
-    LoanService ..> LoanLimitExceededException : бросает
-    Reader "1" --> "0..3" Loan
-    Book "1" --> "*" Loan
+    class IInventoryRepository {
+        <<interface>>
+        +Get(string machineId, string productId)
+        +Update(InventoryItem item)
+    }
+    class ISaleRepository {
+        <<interface>>
+        +Add(Sale sale)
+        +GetAll()
+    }
+    class MachineService
+    class ProductService
+    class InventoryService
+    class SalesService
+
+    MachineService --> IMachineRepository
+    ProductService --> IProductRepository
+    InventoryService --> IInventoryRepository
+    SalesService --> IInventoryRepository
+    SalesService --> ISaleRepository
+    SalesService --> IProductRepository
+
+    VendingMachine "1" --> "*" InventoryItem
+    Product "1" --> "*" InventoryItem
+    VendingMachine "1" --> "*" Sale
+    Product "1" --> "*" Sale
 ```
 
-## 5. Ключевой сценарий
+## 5. Ключевой сценарий: продажа товара
 
-<!-- Диаграмма последовательности для самой важной истории. Покажите и «счастливый путь», и ошибку. -->
+Покупатель выбирает товар и вносит оплату. Система проверяет наличие автомата, товара и достаточного количества товара на складе, затем проверяет сумму оплаты. При успешной операции остаток уменьшается, продажа сохраняется, а покупателю возвращается сдача.
 
 ```mermaid
 sequenceDiagram
-    actor U as Читатель
-    participant M as ConsoleMenu
-    participant S as LoanService
-    participant R as ILoanRepository
-    U->>M: «Взять книгу»
-    M->>S: Issue(isbn, readerId)
-    S->>R: FindByReader(readerId)
-    R-->>S: активные выдачи
-    alt меньше 3 книг
-        S->>R: Add(loan)
-        S-->>M: Loan
-        M-->>U: «Вернуть до 15.09»
-    else лимит исчерпан
-        S-->>M: LoanLimitExceededException
-        M-->>U: «Лимит — 3 книги»
+    actor Buyer as Покупатель
+    participant Menu as ConsoleMenu
+    participant Service as SalesService
+    participant Product as IProductRepository
+    participant Stock as IInventoryRepository
+    participant Sales as ISaleRepository
+
+    Buyer->>Menu: Выбирает товар и вносит оплату
+    Menu->>Service: Purchase(machineId, productId, payment)
+    Service->>Product: GetById(productId)
+    Product-->>Service: Товар и цена
+    Service->>Stock: Get(machineId, productId)
+    Stock-->>Service: Остаток товара
+
+    alt Товар отсутствует
+        Service-->>Menu: OutOfStockException
+        Menu-->>Buyer: Товар закончился
+    else Оплаты недостаточно
+        Service-->>Menu: InsufficientPaymentException
+        Menu-->>Buyer: Недостаточно средств
+    else Покупка возможна
+        Service->>Stock: Update(остаток - 1)
+        Service->>Sales: Add(запись о продаже)
+        Sales-->>Service: Продажа сохранена
+        Service-->>Menu: Продажа и сдача
+        Menu-->>Buyer: Выдача товара и сдача
     end
 ```
 
-## 6. Состояния
+## 6. Состояния запасов
 
-<!-- Для тем с состояниями (игры, автоматы, заказы, лифты) — диаграмма состояний ключевой сущности.
-     Если состояний нет, раздел можно удалить. -->
+Количество товара в автомате определяет его доступность для продажи. При уменьшении остатка до нуля товар становится недоступным. После пополнения запас снова становится доступным.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Available
-    Available --> Loaned: Issue
-    Available --> Reserved: Reserve
-    Reserved --> Loaned: Issue
-    Loaned --> Available: Return
-    Loaned --> Overdue: срок истёк
-    Overdue --> Available: Return + штраф
+    [*] --> Available: Остаток больше 0
+    Available --> Available: Продажа, остаток больше 0
+    Available --> OutOfStock: Продан последний товар
+    OutOfStock --> Available: Пополнение запаса
+    Available --> Available: Пополнение запаса
 ```
 
 ## 7. Структуры данных и алгоритмы
 
 | Где | Что выбрано | Почему | Сложность |
 |---|---|---|---|
-| <Поиск выдач по читателю> | `Dictionary<string, List<Loan>>` | <быстрый доступ по ключу> | O(1) |
-| <Очередь резерва> | `Queue<string>` | <первым пришёл — первым получил> | O(1) |
-| | | | |
+| Автоматы | `Dictionary<string, VendingMachine>` | Быстрый поиск по идентификатору | O(1) в среднем |
+| Каталог товаров | `Dictionary<string, Product>` | Быстрый поиск товара по идентификатору | O(1) в среднем |
+| Запасы | `Dictionary<(string MachineId, string ProductId), InventoryItem>` | Поиск остатка по автомату и товару | O(1) в среднем |
+| Продажи | `List<Sale>` | Хранение истории продаж и формирование отчётов | O(n) для перебора |
+
+Для хранения данных между запусками приложения в App планируется использовать JSON-файлы. В памяти данные будут представлены словарями и списком продаж.
 
 ## 8. Паттерны и принципы
 
-| Паттерн | Где | Зачем |
+| Паттерн или принцип | Где | Зачем |
 |---|---|---|
-| Repository | `ILoanRepository` | Подменить хранилище в тестах реализацией в памяти |
-| Strategy | <`IFinePolicy`> | <Разные правила расчёта штрафа без `if` по типу> |
-| Observer (`event`) | <`LoanService.LoanIssued`> | <UI узнаёт о событиях, а Core не зависит от UI> |
-| | | |
+| Repository | Интерфейсы `IMachineRepository`, `IProductRepository`, `IInventoryRepository`, `ISaleRepository` | Отделить бизнес-логику от способа хранения данных |
+| Service Layer | `MachineService`, `ProductService`, `InventoryService`, `SalesService` | Разделить бизнес-операции по ответственности |
+| Dependency Injection | Создание сервисов в точке входа App | Передавать реализацию репозиториев через конструкторы |
+| Separation of Concerns | Разделение Core, App и Tests | Не смешивать бизнес-логику, интерфейс и тестирование |
 
 ## 9. Ошибки и валидация
 
-<!-- Какие собственные исключения есть, где проверяются входные данные, как App показывает ошибки. -->
-
 | Ситуация | Исключение или результат | Что видит пользователь |
 |---|---|---|
-| <Превышен лимит> | `<LoanLimitExceededException>` | <«Лимит — 3 книги»> |
-| | | |
+| Повторный идентификатор автомата | `DuplicateMachineException` | Автомат с таким ID уже существует |
+| Повторный идентификатор товара | `DuplicateProductException` | Товар с таким ID уже существует |
+| Цена товара меньше или равна нулю | `InvalidPriceException` | Цена должна быть положительной |
+| Неизвестный автомат или товар | `EntityNotFoundException` | Объект не найден |
+| Количество пополнения меньше или равно нулю | `InvalidQuantityException` | Количество должно быть положительным |
+| Недостаточный остаток | `OutOfStockException` | Товар закончился |
+| Недостаточная оплата | `InsufficientPaymentException` | Недостаточно средств для покупки |
+
+Проверка данных выполняется в Core до изменения состояния системы. App перехватывает ожидаемые ошибки и выводит понятные сообщения. Некорректный пользовательский ввод не должен приводить к аварийному завершению программы.
 
 ## 10. Тестируемость
 
 | Внешняя зависимость | Абстракция | В тестах |
 |---|---|---|
-| Время | `TimeProvider` | `FakeTimeProvider` |
-| Случайность | <`Random` с seed через конструктор> | <фиксированный seed> |
-| Файлы | <`ILoanRepository`> | <`InMemoryLoanRepository`> |
+| Хранение автоматов | `IMachineRepository` | `InMemoryMachineRepository` |
+| Хранение товаров | `IProductRepository` | `InMemoryProductRepository` |
+| Хранение запасов | `IInventoryRepository` | `InMemoryInventoryRepository` |
+| Хранение продаж | `ISaleRepository` | `InMemorySaleRepository` |
 
-**Что и как тестируем:** модульные тесты — правила и расчёты в <...>; сценарные тесты — Test Stories на уровне сервисов (`tests/<Project>.Tests/Scenarios/`).
+**Что и как тестируем:**
+
+- Модульные тесты проверяют бизнес-правила сервисов: уникальность идентификаторов, корректность цены, изменение остатков, оплату, сдачу и формирование отчётов.
+- Сценарные тесты соответствуют Test Stories `TS-01` — `TS-13`.
+- Для сценарных тестов используются атрибуты `Trait` с категорией `TestStory` и идентификатором соответствующей истории.
+- Тесты используют независимые хранилища в памяти, чтобы результаты не зависели от файлов и порядка выполнения тестов.
 
 ## 11. Решения и компромиссы
 
 | # | Решение | Альтернативы | Почему так |
 |---|---|---|---|
-| 1 | <Храним состояние в JSON> | <SQLite, CSV> | <Без внешних зависимостей, легко читать глазами> |
-| 2 | | | |
+| 1 | Хранение данных в JSON-файлах | SQLite, CSV | Простая реализация без отдельной СУБД, данные легко просматривать |
+| 2 | Разделение бизнес-логики на сервисы | Один общий класс управления | Упрощает тестирование и поддержку |
+| 3 | Репозитории через интерфейсы | Прямой доступ сервисов к файлам | Позволяет использовать разные хранилища без изменения Core |
+| 4 | `decimal` для денежных значений | `double`, `float` | Подходит для денежных расчётов и не использует двоичное приближение дробных значений |
 
-## 12. Кто за что отвечает
+## 12. Ответственный
 
-<!-- Для пары: какие модули и классы чьи. Соло: удалите раздел. -->
+Проект выполняется индивидуально.
 
 | Модуль или класс | Ответственный |
 |---|---|
-| | @<логин> |
+| `VendingMachines.Core` | @zhetiii |
+| `VendingMachines.App` | @zhetiii |
+| `VendingMachines.Tests` | @zhetiii |
