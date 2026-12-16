@@ -112,8 +112,7 @@ jobs:
           dotnet tool restore
           dotnet reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"TextSummary;MarkdownSummaryGithub"
           cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
-          line=$(grep -m 1 'Line coverage:' coverage-report/Summary.txt | grep -oE '[0-9]+([.,][0-9]+)?' | head -n 1 | tr ',' '.')
-
+          line=$(grep -m 1 'Line coverage:' coverage-report/Summary.txt | grep -oE '[0-9]+([.,][0-9]+)?' | head -n 1 | tr ',' '.' || true)
           if [ -z "$line" ]; then
             echo "::warning title=Покрытие::В Core пока нет измеряемого кода. Проверка покрытия будет доступна после реализации бизнес-логики."
             exit 0
