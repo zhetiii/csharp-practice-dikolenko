@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="VendingMachines.App/VendingMachines.App.csproj" />
+  <Project Path="VendingMachines.Core/VendingMachines.Core.csproj" />
+  <Project Path="VendingMachines.Tests/VendingMachines.Tests.csproj" />
+</Solution>
