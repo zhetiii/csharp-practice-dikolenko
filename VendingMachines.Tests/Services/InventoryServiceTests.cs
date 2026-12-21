@@ -10,7 +10,8 @@ public class InventoryServiceTests
         var machineService = new MachineService();
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
 
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
         service.SetStock("VM-001", "PR-001", 10);
         service.SetStock("VM-001", "PR-002", 5);
 
@@ -27,7 +28,8 @@ public class InventoryServiceTests
         var machineService = new MachineService();
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
 
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
         service.SetStock("VM-001", "PR-001", 0);
 
         var stock = service.GetStock("VM-001");
@@ -40,7 +42,8 @@ public class InventoryServiceTests
     public void GetStock_ShouldThrowException_WhenMachineDoesNotExist()
     {
         var machineService = new MachineService();
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
 
         Assert.Throws<KeyNotFoundException>(() =>
             service.GetStock("VM-999"));
@@ -52,7 +55,8 @@ public class InventoryServiceTests
         var machineService = new MachineService();
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
 
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
         service.SetStock("VM-001", "PR-001", 10);
 
         service.SetStock("VM-001", "PR-001", 3);
@@ -68,7 +72,8 @@ public class InventoryServiceTests
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
         machineService.AddMachine("VM-002", "Москва, ул. Пушкина, 2");
 
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
         service.SetStock("VM-001", "PR-001", 10);
         service.SetStock("VM-002", "PR-001", 20);
 
@@ -85,7 +90,8 @@ public class InventoryServiceTests
         var machineService = new MachineService();
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
 
-        var service = new InventoryService(machineService);
+        var productService = new ProductService();
+        var service = new InventoryService(machineService, productService);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             service.SetStock("VM-001", "PR-001", -1));
