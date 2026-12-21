@@ -74,4 +74,11 @@ public class SalesService
     {
         return _sales.AsReadOnly();
     }
+
+
+    public SalesReport GetSalesReport()
+    {
+        return new SalesReport(GetAllSales());
+    }
+
 }
