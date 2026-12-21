@@ -5,6 +5,8 @@ namespace VendingMachines.Tests.Services;
 public class MachineServiceTests
 {
     [Fact]
+    [Trait("Story", "US-01")]
+    [Trait("TestStory", "TS-01")]
     public void AddMachine_ShouldAddMachine_WhenIdIsUnique()
     {
         var service = new MachineService();
@@ -19,6 +21,8 @@ public class MachineServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-01")]
+    [Trait("TestStory", "TS-02")]
     public void AddMachine_ShouldThrowException_WhenIdAlreadyExists()
     {
         var service = new MachineService();
@@ -30,6 +34,7 @@ public class MachineServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-01")]
     public void GetAllMachines_ShouldReturnAllAddedMachines()
     {
         var service = new MachineService();

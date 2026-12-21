@@ -12,7 +12,7 @@ public class SalesServiceTests
         machineService.AddMachine("VM-001", "Москва, ул. Ленина, 1");
 
         var productService = new ProductService();
-        productService.AddProduct("PR-001", "Вода", 50m);
+        productService.AddProduct("PR-001", "Вода", 100m);
 
         var inventoryService = new InventoryService(machineService, productService);
         inventoryService.SetStock("VM-001", "PR-001", quantity);
@@ -23,15 +23,17 @@ public class SalesServiceTests
     }
 
     [Fact]
+    [Trait("TestStory", "TS-13")]
     public void Purchase_ShouldRegisterSaleAndReturnChange_WhenPaymentIsSufficient()
     {
-        var (sales, _) = CreateService();
+        var (sales, inventory) = CreateService();
 
-        var sale = sales.Purchase("VM-001", "PR-001", 100m);
+        var sale = sales.Purchase("VM-001", "PR-001", 150m);
 
         Assert.Equal(50m, sale.Change);
-        Assert.Equal(100m, sale.PaidAmount);
+        Assert.Equal(150m, sale.PaidAmount);
         Assert.Single(sales.GetAllSales());
+        Assert.Equal(4, Assert.Single(inventory.GetStock("VM-001")).Quantity);
     }
 
     [Fact]
@@ -39,10 +41,24 @@ public class SalesServiceTests
     {
         var (sales, inventory) = CreateService();
 
-        sales.Purchase("VM-001", "PR-001", 50m);
+        sales.Purchase("VM-001", "PR-001", 100m);
 
         var item = Assert.Single(inventory.GetStock("VM-001"));
         Assert.Equal(4, item.Quantity);
+    }
+
+    [Fact]
+    [Trait("TestStory", "TS-07")]
+    public void Purchase_ShouldSetStockToZero_WhenLastItemIsSold()
+    {
+        var (sales, inventory) = CreateService(quantity: 1);
+
+        sales.Purchase("VM-001", "PR-001", 100m);
+
+        var item = Assert.Single(inventory.GetStock("VM-001"));
+
+        Assert.Equal(0, item.Quantity);
+        Assert.Single(sales.GetAllSales());
     }
 
     [Fact]
@@ -50,7 +66,7 @@ public class SalesServiceTests
     {
         var (sales, _) = CreateService();
 
-        var sale = sales.Purchase("VM-001", "PR-001", 50m);
+        var sale = sales.Purchase("VM-001", "PR-001", 100m);
 
         Assert.Equal(0m, sale.Change);
     }
@@ -68,12 +84,13 @@ public class SalesServiceTests
     }
 
     [Fact]
+    [Trait("TestStory", "TS-06")]
     public void Purchase_ShouldThrowException_WhenPaymentIsInsufficient()
     {
         var (sales, inventory) = CreateService();
 
         Assert.Throws<InvalidOperationException>(() =>
-            sales.Purchase("VM-001", "PR-001", 30m));
+            sales.Purchase("VM-001", "PR-001", 50m));
 
         Assert.Empty(sales.GetAllSales());
         Assert.Equal(5, Assert.Single(inventory.GetStock("VM-001")).Quantity);
