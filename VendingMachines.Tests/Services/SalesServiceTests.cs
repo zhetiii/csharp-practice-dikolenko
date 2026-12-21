@@ -14,7 +14,7 @@ public class SalesServiceTests
         var productService = new ProductService();
         productService.AddProduct("PR-001", "Вода", 50m);
 
-        var inventoryService = new InventoryService(machineService);
+        var inventoryService = new InventoryService(machineService, productService);
         inventoryService.SetStock("VM-001", "PR-001", quantity);
 
         var salesService = new SalesService(productService, inventoryService);
