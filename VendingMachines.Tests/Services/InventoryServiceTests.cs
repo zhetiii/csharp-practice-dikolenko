@@ -5,6 +5,8 @@ namespace VendingMachines.Tests.Services;
 public class InventoryServiceTests
 {
     [Fact]
+    [Trait("Story", "US-03")]
+    [Trait("TestStory", "TS-05")]
     public void GetStock_ShouldReturnProductsAndQuantities_WhenMachineHasStock()
     {
         var machineService = new MachineService();
@@ -23,6 +25,7 @@ public class InventoryServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-03")]
     public void GetStock_ShouldReturnZeroQuantity_WhenProductIsOutOfStock()
     {
         var machineService = new MachineService();
@@ -39,6 +42,8 @@ public class InventoryServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-03")]
+    [Trait("TestStory", "TS-12")]
     public void GetStock_ShouldThrowException_WhenMachineDoesNotExist()
     {
         var machineService = new MachineService();
@@ -50,6 +55,7 @@ public class InventoryServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-03")]
     public void SetStock_ShouldUpdateQuantity_WhenProductAlreadyExists()
     {
         var machineService = new MachineService();
@@ -66,6 +72,7 @@ public class InventoryServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-03")]
     public void GetStock_ShouldReturnOnlySelectedMachineStock()
     {
         var machineService = new MachineService();
@@ -85,6 +92,7 @@ public class InventoryServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-03")]
     public void SetStock_ShouldThrowException_WhenQuantityIsNegative()
     {
         var machineService = new MachineService();

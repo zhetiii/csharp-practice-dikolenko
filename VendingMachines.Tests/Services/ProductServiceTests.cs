@@ -5,6 +5,8 @@ namespace VendingMachines.Tests.Services;
 public class ProductServiceTests
 {
     [Fact]
+    [Trait("Story", "US-02")]
+    [Trait("TestStory", "TS-03")]
     public void AddProduct_ShouldAddProduct_WhenDataIsValid()
     {
         var service = new ProductService();
@@ -20,6 +22,7 @@ public class ProductServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-02")]
     public void AddProduct_ShouldThrowException_WhenIdAlreadyExists()
     {
         var service = new ProductService();
@@ -31,6 +34,8 @@ public class ProductServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-02")]
+    [Trait("TestStory", "TS-04")]
     public void AddProduct_ShouldThrowException_WhenPriceIsZero()
     {
         var service = new ProductService();
@@ -40,6 +45,7 @@ public class ProductServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-02")]
     public void AddProduct_ShouldThrowException_WhenPriceIsNegative()
     {
         var service = new ProductService();
@@ -49,6 +55,7 @@ public class ProductServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-02")]
     public void AddProduct_ShouldThrowException_WhenNameIsEmpty()
     {
         var service = new ProductService();
@@ -58,6 +65,7 @@ public class ProductServiceTests
     }
 
     [Fact]
+    [Trait("Story", "US-02")]
     public void GetAllProducts_ShouldReturnAllAddedProducts()
     {
         var service = new ProductService();

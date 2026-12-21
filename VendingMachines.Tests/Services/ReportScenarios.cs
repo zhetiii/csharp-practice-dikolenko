@@ -7,6 +7,7 @@ public class ReportScenarios
 {
     [Fact]
     [Trait("Story", "US-06")]
+    [Trait("TestStory", "TS-10")]
     public void TS10_GetSalesReport_TwoSales_TotalCalculated()
     {
         var machineService = new MachineService();
@@ -38,6 +39,7 @@ public class ReportScenarios
 
     [Fact]
     [Trait("Story", "US-06")]
+    [Trait("TestStory", "TS-11")]
     public void TS11_GetSalesReport_NoSales_EmptyReport()
     {
         var machineService = new MachineService();
